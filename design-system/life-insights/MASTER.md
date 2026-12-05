@@ -60,3 +60,8 @@
 | [GSAP / GreenSock](https://github.com/greensock/GSAP) | 31.7k | [自定义免费许可](https://gsap.com/community/standard-license/)，不是 MIT | 时间线、ScrollTrigger、FLIP | 中；功能超出本次需求，额外运行时与许可维护成本不必要。 |
 
 成本是基于本页无需构建、离线运行要求的相对估计，不是安装或性能测试结果。MIT 库若将来实际分发需保留对应声明；本次没有复制或分发这些库。实际复用浏览器的动画、观察和原生滚动能力，仅实现本页的状态联动。
+
+### 顶栏社交图标（2026-12-06）
+
+- 三个社交链接统一为 42px 圆形品牌图标，无额外可见文字；保留原品牌色、链接、悬停、按压与键盘焦点。通过 aria-label 保留可访问名称，SVG 对辅助技术隐藏。
+- 复用 Simple Icons 16.0.0 的三个 SVG 路径（CC0-1.0，品牌商标权另行适用），内联使用，无新增依赖或网络请求。小红书使用品牌字形标志而非额外文字标签。来源：https://github.com/simple-icons/simple-icons/tree/16.0.0 。
