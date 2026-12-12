@@ -169,6 +169,7 @@
     currentFilename = kind === 'manual' ? filename : '生活感悟.md';
     const data = model.parse(text);
     if (!data.categories.length) { showError(new Error('内容为空或格式无法识别')); return; }
+    const initialRender = !categories.length;
     const focusedId = content.contains(document.activeElement) ? document.activeElement.id : null;
     navigation++;
     stopAnimations();
@@ -208,6 +209,8 @@
     if (focusedId && $(focusedId)) $(focusedId).focus({ preventScroll: true });
     search();
     scheduleScrollUpdate();
+    // Resolve incoming links only after Markdown has supplied the chapters.
+    if (initialRender && kind !== 'manual') navigateToFragment(true);
   }
 
   function showError(error) {
@@ -264,11 +267,11 @@
     return range;
   }
 
-  async function navigate(id, quoteId, query) {
+  async function navigate(id, quoteId, query, instant = false) {
     const token = ++navigation;
     clearMatch();
     animations.forEach(animation => animation.finish());
-    await setExpanded(id, true);
+    await setExpanded(id, true, !instant);
     if (token !== navigation) return;
     const target = quoteId ? $(quoteId) : $('title-' + id);
     if (!target) return;
@@ -280,8 +283,13 @@
     // Keep short paragraphs naturally aligned. Deep matches in long paragraphs must be visible, too.
     if (matchBox && matchBox.top - target.getBoundingClientRect().top > innerHeight - 120) {
       scrollTo({ top: scrollY + matchBox.top - Math.min(160, innerHeight * 0.2), behavior: behavior() });
-    } else (quoteId ? target : $('section-' + id)).scrollIntoView({ behavior: behavior(), block: 'start' });
+    } else (quoteId ? target : $('section-' + id)).scrollIntoView({ behavior: instant ? 'instant' : behavior(), block: 'start' });
     scheduleScrollUpdate();
+  }
+
+  function navigateToFragment(instant) {
+    const id = location.hash.slice(1);
+    if (categories.some(category => category.id === id)) navigate(id, undefined, undefined, instant);
   }
 
   function highlight(text, query) {
@@ -368,10 +376,17 @@
   });
   toc.addEventListener('click', event => {
     const link = event.target.closest('a');
-    if (!link) return;
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (!desktop.matches && $('toc-details')) $('toc-details').open = false;
+    // A locally picked file cannot be restored from a shared URL.
+    if (currentSource !== 'manual' && location.hash !== link.hash) {
+      history.pushState(null, '', link.hash);
+    }
     navigate(link.hash.slice(1));
+  });
+  window.addEventListener('hashchange', () => {
+    if (currentSource !== 'manual') navigateToFragment(true);
   });
   ['expand-all', 'collapse-all'].forEach(id => $(id).addEventListener('click', () => {
     navigation++;

@@ -260,7 +260,7 @@ def hot_empty_recovery(page):
 
 def responsive(page, width):
     page.set_viewport_size({"width": width, "height": 1000 if width > 640 else 844})
-    page.goto(page.url)
+    page.goto(page.url.split('#', 1)[0])  # Measure the landing view, not a chapter permalink.
     page.wait_for_selector('.category-title')
     page.wait_for_timeout(750)
     if width <= 700:
@@ -556,6 +556,24 @@ def main():
             run('measurements', lambda: measure(page))
             load()
             run('search-and-navigation', lambda: search_and_navigation(page))
+            load()
+            def chapter_permalink():
+                page.emulate_media(reduced_motion='reduce')
+                try:
+                    page.goto(url + '#category-2')
+                    target = page.locator('#title-category-2')
+                    expect(target).to_have_attribute('aria-expanded', 'true')
+                    assert 15 <= page.locator('#section-category-2').bounding_box()['y'] <= 40
+                    page.locator('#toc-list a[href="#category-1"]').click()
+                    assert page.url.endswith('#category-1')
+                    expect(page.locator('#title-category-1')).to_be_focused()
+                    page.go_back()
+                    expect(target).to_be_focused()
+                    page.reload()
+                    expect(target).to_have_attribute('aria-expanded', 'true')
+                finally:
+                    page.emulate_media(reduced_motion='no-preference')
+            run('chapter-permalink', chapter_permalink)
             load()
             run('font-preferences', lambda: font_preferences(page, url))
             run('denied-storage', lambda: denied_storage(browser, url, errors))
